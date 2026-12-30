@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermaOPD – Cổng Hỗ Trợ Thực Hành & Tư Vấn Da Liễu Ngoại Trú</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .subtab-active {
+      border-bottom: 2px solid #0f766e;
+      color: #0f766e;
+      font-weight: 600;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom checkbox card for FTU */
+    .region-card.selected {
+      border-color: #0f766e;
+      background-color: #f0fdfa;
+    }
+    .dlqi-btn.selected {
+      background-color: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    /* Toast */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="stethoscope" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-slate-900 text-base tracking-tight">DermaOPD</div>
+          <div class="text-xs text-slate-500">Hỗ trợ lâm sàng &amp; tư vấn Da liễu ngoại trú</div>
+        </div>
+      </div>
+
+      <!-- Main Mode Switcher -->
+      <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full">
+        <button id="nav-doctor" type="button" class="tab-active px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition">
+          <i data-lucide="clipboard-plus" class="w-4 h-4"></i>
+          <span>Phân khu Bác sĩ</span>
+        </button>
+        <button id="nav-patient" type="button" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 whitespace-nowrap transition">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>Phân khu Bệnh nhân</span>
+        </button>
+        <button id="nav-phase2" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-teal-700 hover:bg-white/60 flex items-center gap-1 whitespace-nowrap transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>GĐ 2: SOP</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- Zero-PII Notice Banner -->
+    <div class="mb-5 bg-teal-50/80 border border-teal-200 rounded-xl px-4 py-2.5 flex items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-teal-900 no-print">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-teal-700 shrink-0"></i>
+        <span><strong>Bản mẫu chạy tại trình duyệt (Zero-PII):</strong> Không thu thập hay lưu trữ thông tin định danh bệnh nhân lên máy chủ.</span>
+      </div>
+      <span class="hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-white text-teal-700 border border-teal-200 shrink-0">MVP 2027</span>
+    </div>
+
+    <!-- ================= DOCTOR ZONE ================= -->
+    <section id="view-doctor" class="fade-in">
+      <!-- Doctor Sub-tabs -->
+      <div class="flex items-center gap-6 border-b border-slate-200 mb-6 overflow-x-auto">
+        <button id="sub-ftu" type="button" class="subtab-active pb-3 text-sm whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Tính liều thuốc bôi (FTU)</span>
+        </button>
+        <button id="sub-dlqi" type="button" class="pb-3 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Thang điểm DLQI</span>
+        </button>
+        <button id="sub-ddx" type="button" class="pb-3 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="search-check" class="w-4 h-4"></i>
+          <span>Tra cứu thương tổn cơ bản</span>
+        </button>
+      </div>
+
+      <!-- 1A. FTU Calculator -->
+      <div id="panel-ftu" class="fade-in grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Tính lượng thuốc bôi theo đơn vị đầu ngón tay (FTU)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Quy ước người lớn: <strong>1 FTU ≈ 0,5 g</strong> kem/mỡ (từ nếp đốt xa đến đầu ngón trỏ).</p>
+            </div>
+            <button id="ftu-reset" type="button" class="text-xs text-slate-500 hover:text-teal-700 font-medium flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-teal-300 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Đặt lại
+            </button>
+          </div>
+
+          <!-- Age Group & Frequency -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <div>
+              <label for="ftu-age" class="block text-xs font-medium text-slate-600 mb-1">Nhóm tuổi (hệ số diện tích)</label>
+              <select id="ftu-age" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="1">Người lớn (100%)</option>
+                <option value="0.75">Trẻ 6–10 tuổi (~75%)</option>
+                <option value="0.55">Trẻ 3–5 tuổi (~55%)</option>
+                <option value="0.4">Trẻ 1–2 tuổi (~40%)</option>
+                <option value="0.25">Trẻ 3–6 tháng (~25%)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ftu-freq" class="block text-xs font-medium text-slate-600 mb-1">Số lần bôi / ngày</label>
+              <select id="ftu-freq" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="1">1 lần / ngày</option>
+                <option value="2" selected>2 lần / ngày</option>
+              </select>
+            </div>
+            <div>
+              <label for="ftu-days" class="block text-xs font-medium text-slate-600 mb-1">Số ngày điều trị</label>
+              <input id="ftu-days" type="number" min="1" max="90" value="14" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <!-- Body Regions Grid -->
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2.5">Chọn vùng da cần bôi thuốc (Long &amp; Finlay)</div>
+          <div id="ftu-regions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- FTU Result Card -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-teal-200 p-5 shadow-sm sticky top-20">
+            <div class="text-xs font-semibold uppercase tracking-wide text-teal-700 mb-2">Kết quả kê đơn ước tính</div>
+            <div class="flex items-baseline gap-2 mb-1">
+              <span id="ftu-per-dose" class="text-4xl font-bold text-slate-900">0</span>
+              <span class="text-sm font-medium text-slate-500">FTU / lần bôi</span>
+            </div>
+            <div id="ftu-gram-dose" class="text-sm text-teal-700 font-medium mb-4">≈ 0,0 g / lần bôi</div>
+
+            <div class="border-t border-slate-100 pt-3.5 space-y-2.5 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600">Tổng lượng / đợt:</span>
+                <span id="ftu-total-grams" class="font-semibold text-slate-900">0 g</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Đề xuất tuýp <strong>15 g</strong>:</span>
+                <span id="ftu-tubes-15" class="font-semibold text-slate-900">0 tuýp</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Đề xuất tuýp <strong>30 g</strong>:</span>
+                <span id="ftu-tubes-30" class="font-semibold text-slate-900">0 tuýp</span>
+              </div>
+            </div>
+
+            <!-- Copyable EMR Summary -->
+            <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="text-[11px] font-medium text-slate-500 mb-1">Văn bản dán bệnh án (EMR):</div>
+              <p id="ftu-emr-text" class="text-xs text-slate-700 leading-relaxed">Chưa chọn vùng da cần bôi thuốc.</p>
+            </div>
+
+            <button id="ftu-copy" type="button" class="mt-3 w-full bg-teal-700 hover:bg-teal-800 text-white font-medium text-sm py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Sao chép dán EMR</span>
+            </button>
+            <p class="mt-2.5 text-[11px] text-slate-400 leading-snug">Lưu ý: Hệ số trẻ em mang tính ước tính lâm sàng. Vui lòng điều chỉnh theo diện tích tổn thương thực tế và độ dày lớp bôi.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B. DLQI Calculator -->
+      <div id="panel-dlqi" class="hidden fade-in grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Chỉ số chất lượng cuộc sống Da liễu (DLQI)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Đánh giá mức độ ảnh hưởng của bệnh da trong <strong>7 ngày vừa qua</strong> (10 câu hỏi, tổng tối đa 30 điểm).</p>
+            </div>
+            <button id="dlqi-reset" type="button" class="text-xs text-slate-500 hover:text-teal-700 font-medium flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-teal-300 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Làm lại
+            </button>
+          </div>
+          <div id="dlqi-questions" class="space-y-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- DLQI Score Card -->
+        <div>
+          <div class="bg-white rounded-2xl border border-teal-200 p-5 shadow-sm sticky top-20">
+            <div class="text-xs font-semibold uppercase tracking-wide text-teal-700 mb-2">Kết quả DLQI</div>
+            <div class="flex items-baseline gap-2 mb-2">
+              <span id="dlqi-score" class="text-4xl font-bold text-slate-900">0</span>
+              <span class="text-sm font-medium text-slate-500">/ 30 điểm</span>
+            </div>
+            <div id="dlqi-band" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 mb-3">
+              Không ảnh hưởng (0–1 điểm)
+            </div>
+            <p id="dlqi-desc" class="text-xs text-slate-600 leading-relaxed mb-4">
+              Bệnh da hiện hầu như không gây ảnh hưởng đến chất lượng cuộc sống trong tuần qua.
+            </p>
+
+            <!-- Scale Legend -->
+            <div class="border-t border-slate-100 pt-3 mb-4 space-y-1 text-[11px] text-slate-500">
+              <div class="flex justify-between"><span>0–1 điểm:</span><span>Không ảnh hưởng</span></div>
+              <div class="flex justify-between"><span>2–5 điểm:</span><span>Ảnh hưởng nhỏ</span></div>
+              <div class="flex justify-between"><span>6–10 điểm:</span><span>Ảnh hưởng trung bình</span></div>
+              <div class="flex justify-between"><span>11–20 điểm:</span><span>Ảnh hưởng rất lớn</span></div>
+              <div class="flex justify-between"><span>21–30 điểm:</span><span>Ảnh hưởng cực kỳ lớn</span></div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3">
+              <div class="text-[11px] font-medium text-slate-500 mb-1">Đã trả lời: <span id="dlqi-answered">0</span>/10 câu</div>
+              <p id="dlqi-emr-text" class="text-xs text-slate-700 leading-relaxed">DLQI: 0/30 điểm – Không ảnh hưởng đến chất lượng cuộc sống.</p>
+            </div>
+
+            <button id="dlqi-copy" type="button" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-medium text-sm py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Sao chép dán EMR</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1C. Lesion Differential Diagnosis Guide -->
+      <div id="panel-ddx" class="hidden fade-in space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Tra cứu nhanh chẩn đoán phân biệt theo thương tổn cơ bản</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Hỗ trợ BS Nội khoa sàng lọc ban đầu và hội chẩn nội bộ (MVP gồm 10 nhóm bệnh ngoại trú thường gặp).</p>
+            </div>
+            <button id="ddx-clear" type="button" class="text-xs text-slate-500 hover:text-teal-700 font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-teal-300 transition">
+              Xóa bộ lọc
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="filter-lesion" class="block text-xs font-medium text-slate-600 mb-1">Thương tổn cơ bản</label>
+              <select id="filter-lesion" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="">Tất cả thương tổn</option>
+                <option value="macule">Dát / Mảng thay đổi màu sắc</option>
+                <option value="papule">Sẩn / Mảng sẩn</option>
+                <option value="vesicle">Mụn nước / Bóng nước</option>
+                <option value="scale">Mảng đỏ có vảy / Đóng mày</option>
+                <option value="wheal">Sẩn phù (mề đay)</option>
+                <option value="ulcer">Sưng nóng đỏ / Loét / Trợt</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-location" class="block text-xs font-medium text-slate-600 mb-1">Vị trí ưu thế</label>
+              <select id="filter-location" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="">Tất cả vị trí</option>
+                <option value="face">Mặt / Cổ / Vùng tiết bã</option>
+                <option value="flexure">Nếp gấp / Bẹn / Kẽ</option>
+                <option value="trunk">Thân mình / Ngực / Lưng</option>
+                <option value="extremity">Chi / Bàn tay / Bàn chân</option>
+                <option value="scalp">Da đầu</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-symptom" class="block text-xs font-medium text-slate-600 mb-1">Triệu chứng cơ năng</label>
+              <select id="filter-symptom" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="">Tất cả triệu chứng</option>
+                <option value="itch">Ngứa nhiều / Ngứa tăng về đêm</option>
+                <option value="pain">Đau / Rát / Sốt</option>
+                <option value="mild">Ít triệu chứng / Thẩm mỹ</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+          <span>Hiển thị <strong id="ddx-count" class="text-slate-800">0</strong> gợi ý phù hợp</span>
+          <span class="flex items-center gap-1 text-rose-700 font-medium"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Có đánh dấu cờ đỏ chuyển tuyến</span>
+        </div>
+
+        <div id="ddx-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PATIENT ZONE ================= -->
+    <section id="view-patient" class="hidden fade-in space-y-6">
+      <!-- Patient Hero -->
+      <div class="bg-gradient-to-br from-teal-700 to-teal-900 text-white rounded-2xl p-6 shadow-sm">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-3 py-1 rounded-full mb-3">
+            <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
+            <span>Dành cho người bệnh – Dễ đọc trên điện thoại</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold mb-2 leading-tight">Hướng dẫn chăm sóc da &amp; bôi thuốc đúng cách tại nhà</h1>
+          <p class="text-teal-100 text-sm sm:text-base leading-relaxed">Chọn tên bệnh bác sĩ đã chẩn đoán để xem cách bôi thuốc, kiêng cữ hợp lý và dấu hiệu cần quay lại khám sớm.</p>
+        </div>
+      </div>
+
+      <!-- Disease Pills -->
+      <div id="patient-pills" class="flex flex-wrap gap-2">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Patient Guide Card -->
+        <div id="patient-guide" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Side Utilities: FTU Visual + Reminder (.ics) + QR Preview -->
+        <div class="space-y-4">
+          <!-- FTU Visual Mini Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-2 flex items-center gap-1.5">
+              <i data-lucide="hand" class="w-4 h-4 text-teal-700"></i>
+              <span>Bôi thuốc bao nhiêu là đủ?</span>
+            </h3>
+            <div class="bg-teal-50/70 rounded-xl p-3 flex items-center gap-3 mb-2">
+              <!-- Simple clean SVG illustrating 1 FTU fingertip -->
+              <svg width="68" height="68" viewBox="0 0 68 68" class="shrink-0" aria-label="Minh họa 1 đơn vị đầu ngón tay">
+                <rect width="68" height="68" rx="12" fill="#ffffff" stroke="#99f6e4" />
+                <path d="M10 44 C10 38, 16 34, 24 34 L48 34 C54 34, 58 38, 58 43 C58 48, 54 52, 48 52 L24 52 C16 52, 10 49, 10 44Z" fill="#fde6d2" stroke="#d4a373" stroke-width="1.5" />
+                <line x1="36" y1="34" x2="36" y2="52" stroke="#d4a373" stroke-width="1.2" stroke-dasharray="2,2" />
+                <path d="M37 33 Q47 22, 56 32 Q51 35, 37 33Z" fill="#0f766e" />
+                <text x="34" y="62" text-anchor="middle" font-size="8.5" fill="#0f766e" font-weight="600">1 FTU ≈ 0,5 g</text>
+              </svg>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Lấy một dải kem dài bằng <strong>đốt đầu ngón trỏ người lớn</strong> (~0,5 g) là đủ bôi cho diện tích bằng <strong>2 bàn tay</strong> áp lại.
+              </p>
+            </div>
+            <p class="text-[11px] text-slate-500">Không nên bôi quá dày gây bít tắc, kích ứng hoặc tốn thuốc.</p>
+          </div>
+
+          <!-- Follow-up Calendar Reminder (.ics) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+              <i data-lucide="calendar-plus" class="w-4 h-4 text-teal-700"></i>
+              <span>Tạo lịch nhắc tái khám</span>
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">Lưu thẳng vào lịch điện thoại (không gửi số điện thoại hay thông tin cá nhân lên mạng).</p>
+            <div class="flex items-center gap-2 mb-3">
+              <label for="ics-days" class="text-xs text-slate-600 shrink-0">Hẹn sau:</label>
+              <select id="ics-days" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="7">7 ngày</option>
+                <option value="14" selected>14 ngày</option>
+                <option value="21">21 ngày</option>
+                <option value="28">28 ngày (4 tuần)</option>
+              </select>
+            </div>
+            <button id="ics-download" type="button" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium py-2.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Tải lịch nhắc (.ics)</span>
+            </button>
+          </div>
+
+          <!-- Simulated Desk QR Box -->
+          <div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-4 text-center">
+            <div class="text-xs font-semibold text-slate-700 mb-1">Mô phỏng mã QR dán tại bàn khám</div>
+            <div id="qr-svg-wrap" class="w-24 h-24 mx-auto my-2 bg-white p-2 rounded-lg border border-slate-200 flex items-center justify-center">
+              <!-- Decorative deterministic QR-like grid generated by JS -->
+            </div>
+            <div class="text-[11px] text-slate-500 break-all">Link riêng: <code id="qr-link-label" class="text-teal-700 font-medium">#patient/viem-da-co-dia</code></div>
+            <button id="qr-copy-link" type="button" class="mt-2 text-xs text-teal-700 hover:underline font-medium">Sao chép link bài này</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Phase 2 Roadmap Modal -->
+  <div id="modal-phase2" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2 text-teal-700 font-bold text-base">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+          <span>Lộ trình Giai đoạn 2 (Sau 2027)</span>
+        </div>
+        <button id="modal-close" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed mb-3">
+        Phân khu <strong>Quản lý khoa (Ý tưởng 4)</strong> sẽ được tích hợp sau khi Giai đoạn 1 (Tính điểm/FTU + Tra cứu thương tổn + QR Bệnh nhân) vận hành ổn định:
+      </p>
+      <ul class="space-y-2 text-sm text-slate-700 mb-5">
+        <li class="flex items-start gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 mt-0.5 shrink-0"></i>
+          <span>Thư viện quy trình kỹ thuật chuẩn (SOP) áp lạnh, đốt điện, sinh thiết da &amp; bảng kiểm chuẩn bị dụng cụ.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 mt-0.5 shrink-0"></i>
+          <span>Theo dõi cơ số thuốc bôi, vật tư tiêu hao &amp; cảnh báo hạn dùng kết nối miễn phí với Google Sheets.</span>
+        </li>
+      </ul>
+      <button id="modal-ok" type="button" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium py-2.5 rounded-xl transition">Đã hiểu</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 translate-y-2 pointer-events-none flex items-center gap-2">
+    <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Đã sao chép</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-10 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>DermaOPD Prototype • Đề xuất Đổi mới sáng tạo 2027 (Khoa Khám bệnh / Da liễu)</span>
+      <span>Thông tin mang tính tham khảo hỗ trợ thực hành, không thay thế quyết định chẩn đoán của bác sĩ.</span>
+    </div>
+  </footer>
+
+  <script>
+    // ================= DATA =================
+    const FTU_REGIONS = [
+      { id: 'face_neck', label: 'Mặt và cổ', ftu: 2.5, note: 'Người lớn' },
+      { id: 'front_trunk', label: 'Thân trước (ngực & bụng)', ftu: 7, note: 'Người lớn' },
+      { id: 'back_trunk', label: 'Thân sau (lưng & mông)', ftu: 7, note: 'Người lớn' },
+      { id: 'arm', label: '1 cánh tay (không gồm bàn tay)', ftu: 3, note: 'Có thể chọn tối đa 2' },
+      { id: 'hand', label: '1 bàn tay (cả hai mặt)', ftu: 1, note: 'Có thể chọn tối đa 2' },
+      { id: 'leg', label: '1 chân (không gồm bàn chân)', ftu: 6, note: 'Có thể chọn tối đa 2' },
+      { id: 'foot', label: '1 bàn chân', ftu: 2, note: 'Có thể chọn tối đa 2' }
+    ];
+
+    const DLQI_QUESTIONS = [
+      'Trong tuần qua, da bạn có bị ngứa, đau, rát hoặc châm chích không?',
+      'Trong tuần qua, bạn có cảm thấy xấu hổ hoặc tự ti vì tình trạng da không?',
+      'Trong tuần qua, da có làm cản trở việc đi chợ, chăm sóc nhà cửa hoặc vườn tược không?',
+      'Trong tuần qua, bệnh da có ảnh hưởng đến việc lựa chọn quần áo bạn mặc không?',
+      'Trong tuần qua, bệnh da có ảnh hưởng đến các hoạt động xã hội hoặc giải trí của bạn không?',
+      'Trong tuần qua, bệnh da có gây khó khăn khi bạn chơi thể thao không?',
+      'Trong tuần qua, bệnh da có khiến bạn không thể đi làm hoặc đi học không?',
+      'Trong tuần qua, bệnh da có gây vấn đề với bạn đời, bạn thân hoặc người thân không?',
+      'Trong tuần qua, bệnh da có gây khó khăn trong đời sống tình dục không?',
+      'Trong tuần qua, việc điều trị da có gây phiền phức (bẩn nhà, tốn thời gian...) không?'
+    ];
+
+    const DLQI_OPTIONS = [
+      { val: 0, label: 'Không' },
+      { val: 1, label: 'Một chút' },
+      { val: 2, label: 'Nhiều' },
+      { val: 3, label: 'Rất nhiều' }
+    ];
+
+    const DDX_DATA = [
+      {
+        name: 'Viêm da cơ địa (Atopic Dermatitis)',
+        lesions: ['macule', 'papule', 'scale'],
+        locations: ['flexure', 'face', 'extremity'],
+        symptoms: ['itch'],
+        summary: 'Mảng đỏ khô, sẩn mụn nước giai đoạn cấp hoặc dày da lichen hóa mạn tính; hay gặp ở nếp khuỷu, khoeo, mặt.',
+        workup: 'Chẩn đoán lâm sàng là chính; cân nhắc IgE toàn phần hoặc test dị ứng khi dai dẳng/phối hợp hen, viêm mũi dị ứng.',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'viem-da-co-dia'
+      },
+      {
+        name: 'Nấm da thân / Nấm bẹn (Tinea)',
+        lesions: ['scale', 'macule'],
+        locations: ['flexure', 'trunk', 'extremity'],
+        symptoms: ['itch'],
+        summary: 'Mảng hồng ban hình tròn/cung, bờ nổi cao có mụn nước nhỏ và vảy mịn, xu hướng lành ở trung tâm.',
+        workup: 'Soi tươi tìm sợi nấm (KOH) trước khi chỉ định thuốc kháng nấm kéo dài.',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'nam-da'
+      },
+      {
+        name: 'Lang ben (Pityriasis versicolor)',
+        lesions: ['macule', 'scale'],
+        locations: ['trunk', 'face'],
+        symptoms: ['mild', 'itch'],
+        summary: 'Dát giảm hoặc tăng sắc tố hình tròn/liên kết mảng ở ngực, lưng, cổ; bề mặt có vảy cám mịn khi cạo.',
+        workup: 'Soi đèn Wood (vàng ánh kim) hoặc soi tươi KOH (hình ảnh "mì Ý & thịt viên").',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'nam-da'
+      },
+      {
+        name: 'Zona thần kinh (Herpes zoster)',
+        lesions: ['vesicle'],
+        locations: ['trunk', 'face', 'extremity'],
+        symptoms: ['pain'],
+        summary: 'Chùm mụn nước trên nền hồng ban phân bố dọc theo 1 khoanh da (một bên cơ thể), đau rát trước hoặc kèm sang thương.',
+        workup: 'Chẩn đoán lâm sàng; test Tzanck khi chưa điển hình.',
+        redFlag: true,
+        redFlagNote: 'CỜ ĐỎ: Zona mắt (dấu hiệu Hutchinson ở đỉnh mũi), zona tai hoặc ở người suy giảm miễn dịch → chuyển khám chuyên khoa khẩn.',
+        patientSlug: 'zona'
+      },
+      {
+        name: 'Mề đay (Urticaria)',
+        lesions: ['wheal'],
+        locations: ['trunk', 'extremity', 'face'],
+        symptoms: ['itch'],
+        summary: 'Sẩn phù màu hồng/trắng nổi gồ, ranh giới rõ, mỗi sang thương biến mất trong < 24 giờ không để lại dấu vết.',
+        workup: 'Khai thác thuốc/thức ăn/nhiễm trùng. Nếu > 6 tuần: xét nghiệm tầm soát nguyên nhân theo phác đồ mề đay mạn.',
+        redFlag: true,
+        redFlagNote: 'CỜ ĐỎ: Kèm khó thở, khàn tiếng, sưng môi/mí mắt nhanh, tụt huyết áp → nghi phản vệ, xử trí cấp cứu ngay!',
+        patientSlug: 'me-day'
+      },
+      {
+        name: 'Vảy nến mảng (Psoriasis vulgaris)',
+        lesions: ['scale', 'papule'],
+        locations: ['extremity', 'scalp', 'trunk'],
+        symptoms: ['mild', 'itch'],
+        summary: 'Mảng hồng ban ranh giới rõ phủ vảy trắng bạc dày dễ bong ở mặt duỗi khuỷu/gối, da đầu, vùng thắt lưng.',
+        workup: 'Đánh giá PASI/DLQI và sàng lọc đau khớp (viêm khớp vảy nến), hội chứng chuyển hóa (đái tháo đường, lipid máu).',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'vay-nen'
+      },
+      {
+        name: 'Mụn trứng cá (Acne vulgaris)',
+        lesions: ['papule'],
+        locations: ['face', 'trunk'],
+        symptoms: ['mild', 'pain'],
+        summary: 'Nhân mụn đầu đen/trắng, sẩn đỏ, mụn mủ hoặc nang ở vùng tiết bã (mặt, ngực, lưng trên).',
+        workup: 'Lâm sàng; hỏi tiền sử dùng mỹ phẩm/corticoid bôi không rõ nguồn gốc.',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'mun-trung-ca'
+      },
+      {
+        name: 'Viêm da tiếp xúc dị ứng',
+        lesions: ['vesicle', 'macule', 'scale'],
+        locations: ['extremity', 'face', 'trunk'],
+        symptoms: ['itch', 'pain'],
+        summary: 'Tổn thương khu trú đúng vùng tiếp xúc với tác nhân (kim loại, mỹ phẩm, cây cỏ, cao dán, dầu gió...).',
+        workup: 'Khai thác bệnh sử tiếp xúc; test áp (Patch test) nếu tái phát nhiều lần chưa rõ dị nguyên.',
+        redFlag: false,
+        redFlagNote: '',
+        patientSlug: 'viem-da-co-dia'
+      },
+      {
+        name: 'Viêm mô tế bào (Cellulitis)',
+        lesions: ['ulcer', 'macule'],
+        locations: ['extremity', 'face'],
+        symptoms: ['pain'],
+        summary: 'Vùng da sưng, nóng, đỏ, đau, ranh giới không rõ; thường ở cẳng chân hoặc mặt, có thể kèm sốt.',
+        workup: 'Công thức máu, CRP; kiểm soát đường huyết nếu bệnh nhân đái tháo đường.',
+        redFlag: true,
+        redFlagNote: 'CỜ ĐỎ: Đau dữ dội vượt mức tổn thương bề mặt, lan nhanh, sốt cao/ớn lạnh → cần chuyển cấp cứu/nhập viện ngay.',
+        patientSlug: ''
+      },
+      {
+        name: 'Nghi ngờ Dị ứng thuốc nặng (SJS / TEN)',
+        lesions: ['vesicle', 'ulcer', 'macule'],
+        locations: ['face', 'trunk', 'extremity'],
+        symptoms: ['pain'],
+        summary: 'Hồng ban đa dạng/dạng bia, trợt niêm mạc (miệng, mắt, sinh dục) kèm sốt sau dùng thuốc mới (thường 1–4 tuần).',
+        workup: 'Ngưng ngay thuốc nghi ngờ; đánh giá sinh hiệu và tổn thương niêm mạc.',
+        redFlag: true,
+        redFlagNote: 'CỜ ĐỎ TUYỆT ĐỐI: Chuyển tuyến/cấp cứu ngay lập tức, tuyệt đối không điều trị ngoại trú!',
+        patientSlug: ''
+      }
+    ];
+
+    const PATIENT_GUIDES = [
+      {
+        slug: 'viem-da-co-dia',
+        name: 'Viêm da cơ địa',
+        subtitle: 'Giữ ẩm đều đặn là nền tảng quan trọng nhất',
+        applySteps: [
+          'Tắm nước ấm vừa (không quá nóng) tối đa 5–10 phút bằng sữa tắm dịu nhẹ không xà phòng.',
+          'Thấm khô nhẹ bằng khăn mềm, KHÔNG chà xát mạnh.',
+          'Thoa <strong>kem dưỡng ẩm ngay trong vòng 3 phút</strong> sau tắm để khóa ẩm.',
+          'Với vùng da đỏ ngứa: bôi <strong>thuốc kháng viêm theo đúng đơn bác sĩ</strong>, lượng mỏng theo quy tắc 1 FTU (cách lớp dưỡng ẩm khoảng 15–30 phút).'
+        ],
+        avoid: [
+          'Gãi mạnh làm trầy da dễ nhiễm trùng.',
+          'Tự mua kem trộn hoặc corticoid mạnh bôi kéo dài lên mặt/nếp gấp.'
+        ],
+        returnEarly: 'Khi vùng da chảy dịch vàng/mủ, sưng đau nóng đỏ nhiều hơn, sốt hoặc ngứa mất ngủ kéo dài.'
+      },
+      {
+        slug: 'nam-da',
+        name: 'Nấm da / Lang ben',
+        subtitle: 'Bôi đúng vùng, đủ thời gian để tránh tái phát',
+        applySteps: [
+          'Rửa sạch và <strong>lau thật khô</strong> vùng da bị bệnh trước khi bôi thuốc (đặc biệt vùng bẹn, kẽ chân).',
+          'Bôi thuốc kháng nấm mỏng, <strong>lan rộng ra ngoài rìa tổn thương khoảng 1–2 cm</strong>.',
+          'Tiếp tục bôi đủ số ngày bác sĩ dặn (thường thêm 1–2 tuần sau khi da đã hết ngứa/hết vảy).'
+        ],
+        avoid: [
+          'Tự ý bôi thuốc chứa corticoid (gây lan rộng ổ nấm và dễ tái phát).',
+          'Mặc quần áo ẩm ướt, bó sát hoặc dùng chung khăn tắm với người nhà.'
+        ],
+        returnEarly: 'Khi sau 2 tuần bôi không cải thiện, da đỏ rát phồng rộp hoặc lan rộng nhanh.'
+      },
+      {
+        slug: 'zona',
+        name: 'Zona thần kinh',
+        subtitle: 'Giữ sang thương sạch khô & uống thuốc đúng giờ',
+        applySteps: [
+          'Uống thuốc kháng virus <strong>đúng giờ, đủ liều</strong> (hiệu quả cao nhất khi dùng sớm).',
+          'Giữ vùng mụn nước sạch, thoáng; mặc quần áo rộng bằng vải cotton mềm.',
+          'Bôi/chấm dung dịch sát khuẩn hoặc thuốc theo đúng toa của bác sĩ.'
+        ],
+        avoid: [
+          'Đắp lá cây, đậu xanh, gạo nếp hoặc chọc vỡ mụn nước (gây nhiễm trùng nặng và sẹo).',
+          'Tiếp xúc gần với phụ nữ mang thai, trẻ sơ sinh hoặc người chưa từng bị thủy đậu khi mụn nước còn ướt.'
+        ],
+        returnEarly: 'Khi có mụn nước gần mắt/mũi, nhìn mờ, đau tai, yếu mặt, sốt cao hoặc đau rát không giảm.'
+      },
+      {
+        slug: 'me-day',
+        name: 'Mề đay',
+        subtitle: 'Tuân thủ thuốc kháng histamin và theo dõi yếu tố khởi phát',
+        applySteps: [
+          'Uống thuốc chống dị ứng đều đặn theo lịch bác sĩ kê (không chỉ uống khi đã ngứa nhiều với mề đay mạn).',
+          'Ghi chú lại thức ăn, thuốc mới, thời tiết lạnh/nóng hoặc căng thẳng trước khi nổi sẩn.',
+          'Tắm nước mát vừa và bôi dưỡng ẩm dịu nhẹ khi da khô.'
+        ],
+        avoid: [
+          'Tự ngưng thuốc đột ngột khi vừa hết nốt sẩn (với mề đay kéo dài).',
+          'Rượu bia, thức ăn từng gây dị ứng rõ ràng.'
+        ],
+        returnEarly: '<strong>ĐI CẤP CỨU NGAY</strong> nếu sưng môi/lưỡi/mi mắt nhanh, khó thở, khàn tiếng, đau bụng quặn hoặc chóng mặt.'
+      },
+      {
+        slug: 'vay-nen',
+        name: 'Vảy nến',
+        subtitle: 'Chăm sóc kiên trì giúp kiểm soát mảng vảy và bảo vệ da',
+        applySteps: [
+          'Làm mềm da trước bằng dưỡng ẩm hoặc sữa tắm dịu nhẹ.',
+          'Bôi thuốc đúng vùng mảng vảy theo hướng dẫn FTU; rửa tay sạch sau khi bôi.',
+          'Tái khám định kỳ để bác sĩ đánh giá mức độ đáp ứng (PASI/DLQI) và kiểm tra sức khỏe khớp.'
+        ],
+        avoid: [
+          'Cạy gỡ vảy cứng (dễ gây chảy máu và làm bệnh lan rộng theo vết trầy).',
+          'Tự ý dùng thuốc uống/chích không rõ nguồn gốc chứa corticoid (gây bùng phát nặng khi ngưng).'
+        ],
+        returnEarly: 'Khi da đỏ lan rộng toàn thân, nổi mụn mủ, sốt hoặc đau cứng các khớp ngón tay/chân buổi sáng.'
+      },
+      {
+        slug: 'mun-trung-ca',
+        name: 'Mụn trứng cá',
+        subtitle: 'Kiên nhẫn ít nhất 4–8 tuần để thấy hiệu quả',
+        applySteps: [
+          'Rửa mặt nhẹ nhàng ngày 2 lần bằng sữa rửa mặt dịu nhẹ.',
+          'Thoa thuốc trị mụn (như retinoid/BPO nếu được kê) lớp thật mỏng vào buổi tối trên vùng da khô.',
+          'Ban ngày luôn dùng <strong>kem chống nắng không gây bít tắc</strong> (non-comedogenic) và dưỡng ẩm nhẹ.'
+        ],
+        avoid: [
+          'Tự nặn mụn bằng tay gây thâm sẹo và lan rộng ổ viêm.',
+          'Bôi nhiều loại kem/mỹ phẩm cùng lúc hoặc đổi sản phẩm liên tục.'
+        ],
+        returnEarly: 'Khi da kích ứng đỏ rát nhiều, bong tróc đau hoặc xuất hiện mụn nang sưng to đau nhức.'
+      }
+    ];
+
+    // ================= STATE =================
+    const state = {
+      zone: 'doctor',       // 'doctor' | 'patient'
+      docTab: 'ftu',        // 'ftu' | 'dlqi' | 'ddx'
+      ftuCounts: {},        // { regionId: count (0,1,2) }
+      dlqiAnswers: {},      // { index: 0..3 }
+      patientSlug: 'viem-da-co-dia'
+    };
+
+    // ================= HELPERS =================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Không thể sao chép tự động');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function formatNumberVi(num, decimals = 1) {
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    // ================= NAVIGATION =================
+    function setZone(zone) {
+      state.zone = zone;
+      const isDoc = zone === 'doctor';
+      document.getElementById('view-doctor').classList.toggle('hidden', !isDoc);
+      document.getElementById('view-patient').classList.toggle('hidden', isDoc);
+
+      const navDoc = document.getElementById('nav-doctor');
+      const navPat = document.getElementById('nav-patient');
+      navDoc.className = isDoc
+        ? 'tab-active px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition'
+        : 'px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 whitespace-nowrap transition';
+      navPat.className = !isDoc
+        ? 'tab-active px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition'
+        : 'px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 whitespace-nowrap transition';
+    }
+
+    function setDocTab(tab) {
+      state.docTab = tab;
+      ['ftu', 'dlqi', 'ddx'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`sub-${t}`);
+        btn.className = t === tab
+          ? 'subtab-active pb-3 text-sm whitespace-nowrap flex items-center gap-1.5 transition'
+          : 'pb-3 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1.5 transition';
+      });
+    }
+
+    // ================= FTU CALCULATOR =================
+    function renderFtuRegions() {
+      const container = document.getElementById('ftu-regions');
+      container.innerHTML = FTU_REGIONS.map(r => {
+        const count = state.ftuCounts[r.id] || 0;
+        const maxCount = (r.id === 'arm' || r.id === 'hand' || r.id === 'leg' || r.id === 'foot') ? 2 : 1;
+        return `
+          <div class="region-card ${count > 0 ? 'selected' : ''} border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 transition cursor-pointer" data-region="${r.id}">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 truncate">${r.label}</div>
+              <div class="text-xs text-slate-500">${String(r.ftu).replace('.', ',')} FTU / bên</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${maxCount === 2 ? `
+                <button type="button" class="ftu-step w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center" data-region="${r.id}" data-delta="-1">−</button>
+                <span class="w-5 text-center text-sm font-bold text-teal-800">${count}</span>
+                <button type="button" class="ftu-step w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center" data-region="${r.id}" data-delta="1">+</button>
+              ` : `
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${count > 0 ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-500'}">
+                  ${count > 0 ? 'Đã chọn' : 'Chọn'}
+                </span>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.region-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.ftu-step')) return;
+          const id = card.dataset.region;
+          const maxCount = (id === 'arm' || id === 'hand' || id === 'leg' || id === 'foot') ? 2 : 1;
+          if (maxCount === 1) {
+            state.ftuCounts[id] = state.ftuCounts[id] ? 0 : 1;
+          } else {
+            state.ftuCounts[id] = state.ftuCounts[id] ? 0 : 1;
+          }
+          renderFtuRegions();
+          updateFtuSummary();
+        });
+      });
+
+      container.querySelectorAll('.ftu-step').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.region;
+          const delta = parseInt(btn.dataset.delta, 10);
+          const next = Math.max(0, Math.min(2, (state.ftuCounts[id] || 0) + delta));
+          state.ftuCounts[id] = next;
+          renderFtuRegions();
+          updateFtuSummary();
+        });
+      });
+    }
+
+    function updateFtuSummary() {
+      const factor = parseFloat(document.getElementById('ftu-age').value) || 1;
+      const ageLabel = document.getElementById('ftu-age').selectedOptions[0].text;
+      const freq = parseInt(document.getElementById('ftu-freq').value, 10) || 1;
+      const days = Math.max(1, parseInt(document.getElementById('ftu-days').value, 10) || 1);
+
+      let totalFtuRaw = 0;
+      const selectedLabels = [];
+      FTU_REGIONS.forEach(r => {
+        const c = state.ftuCounts[r.id] || 0;
+        if (c > 0) {
+          totalFtuRaw += r.ftu * c;
+          selectedLabels.push(c > 1 ? `${r.label} (x${c})` : r.label);
+        }
+      });
+
+      const ftuDose = totalFtuRaw * factor;
+      const gramDose = ftuDose * 0.5;
+      const totalGrams = gramDose * freq * days;
+      const tubes15 = totalGrams > 0 ? Math.ceil(totalGrams / 15) : 0;
+      const tubes30 = totalGrams > 0 ? Math.ceil(totalGrams / 30) : 0;
+
+      document.getElementById('ftu-per-dose').textContent = formatNumberVi(ftuDose, ftuDose % 1 === 0 ? 0 : 1);
+      document.getElementById('ftu-gram-dose').textContent = `≈ ${formatNumberVi(gramDose, 1)} g / lần bôi`;
+      document.getElementById('ftu-total-grams').textContent = `${formatNumberVi(totalGrams, 1)} g`;
+      document.getElementById('ftu-tubes-15').textContent = `${tubes15} tuýp`;
+      document.getElementById('ftu-tubes-30').textContent = `${tubes30} tuýp`;
+
+      const emr = selectedLabels.length > 0
+        ? `Ước tính liều bôi (${ageLabel}): ${selectedLabels.join(', ')} → ${formatNumberVi(ftuDose, 1)} FTU (~${formatNumberVi(gramDose, 1)} g)/lần, ${freq} lần/ngày × ${days} ngày ≈ ${formatNumberVi(totalGrams, 1)} g (đề xuất ${tubes15} tuýp 15g hoặc ${tubes30} tuýp 30g).`
+        : 'Chưa chọn vùng da cần bôi thuốc.';
+      document.getElementById('ftu-emr-text').textContent = emr;
+    }
+
+    // ================= DLQI CALCULATOR =================
+    function renderDlqi() {
+      const wrap = document.getElementById('dlqi-questions');
+      wrap.innerHTML = DLQI_QUESTIONS.map((q, idx) => `
+        <div class="border border-slate-100 bg-slate-50/70 rounded-xl p-3.5">
+          <div class="text-sm font-medium text-slate-800 mb-2.5">${idx + 1}. ${q}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${DLQI_OPTIONS.map(opt => {
+              const selected = state.dlqiAnswers[idx] === opt.val;
+              return `<button type="button" class="dlqi-btn ${selected ? 'selected' : ''} px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:border-teal-400 transition" data-q="${idx}" data-val="${opt.val}">${opt.label} (${opt.val})</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('.dlqi-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = parseInt(btn.dataset.q, 10);
+          const val = parseInt(btn.dataset.val, 10);
+          state.dlqiAnswers[qIdx] = val;
+          renderDlqi();
+          updateDlqiSummary();
+        });
+      });
+    }
+
+    function updateDlqiSummary() {
+      const vals = Object.values(state.dlqiAnswers);
+      const total = vals.reduce((a, b) => a + b, 0);
+      const answered = vals.length;
+
+      let band = 'Không ảnh hưởng (0–1 điểm)';
+      let desc = 'Bệnh da hiện hầu như không gây ảnh hưởng đến chất lượng cuộc sống trong tuần qua.';
+      let cls = 'bg-emerald-100 text-emerald-800';
+
+      if (total >= 21) {
+        band = 'Ảnh hưởng cực kỳ lớn (21–30 điểm)';
+        desc = 'Chất lượng cuộc sống suy giảm nghiêm trọng. Cần ưu tiên điều trị tích cực và theo dõi sát.';
+        cls = 'bg-rose-100 text-rose-800';
+      } else if (total >= 11) {
+        band = 'Ảnh hưởng rất lớn (11–20 điểm)';
+        desc = 'Bệnh da tác động rõ rệt đến sinh hoạt hàng ngày, tâm lý hoặc công việc.';
+        cls = 'bg-orange-100 text-orange-800';
+      } else if (total >= 6) {
+        band = 'Ảnh hưởng trung bình (6–10 điểm)';
+        desc = 'Có tác động mức độ vừa; nên tối ưu phác đồ và hướng dẫn chăm sóc da tại nhà.';
+        cls = 'bg-amber-100 text-amber-800';
+      } else if (total >= 2) {
+        band = 'Ảnh hưởng nhỏ (2–5 điểm)';
+        desc = 'Mức độ ảnh hưởng nhẹ; tiếp tục điều trị và theo dõi đáp ứng.';
+        cls = 'bg-sky-100 text-sky-800';
+      }
+
+      document.getElementById('dlqi-score').textContent = total;
+      document.getElementById('dlqi-answered').textContent = answered;
+      const bandEl = document.getElementById('dlqi-band');
+      bandEl.textContent = band;
+      bandEl.className = `inline-block text-xs font-semibold px-3 py-1 rounded-full mb-3 ${cls}`;
+      document.getElementById('dlqi-desc').textContent = desc;
+      document.getElementById('dlqi-emr-text').textContent = `DLQI: ${total}/30 điểm (${answered}/10 câu) – ${band}.`;
+    }
+
+    // ================= DDx FILTER =================
+    function renderDdx() {
+      const fLesion = document.getElementById('filter-lesion').value;
+      const fLoc = document.getElementById('filter-location').value;
+      const fSym = document.getElementById('filter-symptom').value;
+
+      const matches = DDX_DATA.filter(item => {
+        if (fLesion && !item.lesions.includes(fLesion)) return false;
+        if (fLoc && !item.locations.includes(fLoc)) return false;
+        if (fSym && !item.symptoms.includes(fSym)) return false;
+        return true;
+      });
+
+      document.getElementById('ddx-count').textContent = matches.length;
+      const wrap = document.getElementById('ddx-results');
+
+      if (matches.length === 0) {
+        wrap.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="text-slate-400 mb-2"><i data-lucide="search-x" class="w-8 h-8 mx-auto"></i></div>
+            <div class="text-sm font-medium text-slate-700">Không tìm thấy gợi ý khớp cả 3 tiêu chí</div>
+            <div class="text-xs text-slate-500 mt-1">Thử bỏ bớt 1 bộ lọc để mở rộng danh sách chẩn đoán phân biệt.</div>
+          </div>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      wrap.innerHTML = matches.map(item => `
+        <article class="bg-white rounded-2xl border ${item.redFlag ? 'border-rose-200' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <h3 class="font-bold text-slate-900 text-base">${item.name}</h3>
+              ${item.redFlag ? `<span class="shrink-0 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Cờ đỏ</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed mb-2.5">${item.summary}</p>
+            <div class="text-xs bg-slate-50 border border-slate-100 rounded-lg p-2.5 text-slate-700">
+              <strong>Cận lâm sàng gợi ý:</strong> ${item.workup}
+            </div>
+            ${item.redFlag ? `
+              <div class="mt-2 text-xs bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-rose-800 leading-snug">
+                ${item.redFlagNote}
+              </div>
+            ` : ''}
+          </div>
+          ${item.patientSlug ? `
+            <button type="button" class="jump-patient text-xs font-semibold text-teal-700 hover:text-teal-900 flex items-center gap-1 self-start" data-slug="${item.patientSlug}">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+              <span>Mở trang hướng dẫn bệnh nhân</span>
+            </button>
+          ` : ''}
+        </article>
+      `).join('');
+
+      wrap.querySelectorAll('.jump-patient').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.patientSlug = btn.dataset.slug;
+          setZone('patient');
+          renderPatientPills();
+          renderPatientGuide();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ================= PATIENT ZONE =================
+    function renderPatientPills() {
+      const wrap = document.getElementById('patient-pills');
+      wrap.innerHTML = PATIENT_GUIDES.map(g => {
+        const active = g.slug === state.patientSlug;
+        return `<button type="button" class="patient-pill px-3.5 py-2 rounded-full text-sm font-medium border transition ${active ? 'bg-teal-700 text-white border-teal-700 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'}" data-slug="${g.slug}">${g.name}</button>`;
+      }).join('');
+
+      wrap.querySelectorAll('.patient-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.patientSlug = btn.dataset.slug;
+          renderPatientPills();
+          renderPatientGuide();
+        });
+      });
+    }
+
+    function renderQrPreview(slug) {
+      // Deterministic visual QR-style SVG (for prototype illustration)
+      let seed = 0;
+      for (let i = 0; i < slug.length; i++) seed = (seed * 31 + slug.charCodeAt(i)) % 997;
+      let rects = '';
+      const size = 7;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const isCorner = (r < 2 && c < 2) || (r < 2 && c >= size - 2) || (r >= size - 2 && c < 2);
+          const bit = isCorner || (((seed + r * 17 + c * 29) % 3) === 0);
+          if (bit) {
+            rects += `<rect x="${c * 10 + 5}" y="${r * 10 + 5}" width="8" height="8" rx="1.5" fill="#0f172a" />`;
+          }
+        }
+      }
+      document.getElementById('qr-svg-wrap').innerHTML = `<svg viewBox="0 0 80 80" class="w-full h-full" aria-label="Mã QR mô phỏng">${rects}</svg>`;
+      document.getElementById('qr-link-label').textContent = `#patient/${slug}`;
+    }
+
+    function renderPatientGuide() {
+      const g = PATIENT_GUIDES.find(x => x.slug === state.patientSlug) || PATIENT_GUIDES[0];
+      const wrap = document.getElementById('patient-guide');
+      wrap.innerHTML = `
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-teal-700 mb-1">Tài liệu hướng dẫn tại nhà</div>
+          <h2 class="text-2xl font-bold text-slate-900">${g.name}</h2>
+          <p class="text-sm text-slate-600 mt-1">${g.subtitle}</p>
+        </div>
+
+        <div class="space-y-5">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600"></i>
+              <span>Cách bôi thuốc &amp; chăm sóc hàng ngày</span>
+            </h3>
+            <ol class="space-y-2.5 text-sm text-slate-700 list-decimal pl-5 leading-relaxed">
+              ${g.applySteps.map(s => `<li>${s}</li>`).join('')}
+            </ol>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-amber-900 mb-2 flex items-center gap-1.5">
+              <i data-lucide="ban" class="w-4 h-4 text-amber-700"></i>
+              <span>Những điều cần tránh</span>
+            </h3>
+            <ul class="space-y-1.5 text-sm text-amber-900 list-disc pl-5 leading-relaxed">
+              ${g.avoid.map(s => `<li>${s}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-rose-900 mb-1 flex items-center gap-1.5">
+              <i data-lucide="alert-circle" class="w-4 h-4 text-rose-700"></i>
+              <span>Khi nào cần quay lại khám sớm?</span>
+            </h3>
+            <p class="text-sm text-rose-900 leading-relaxed">${g.returnEarly}</p>
+          </div>
+        </div>
+      `;
+      renderQrPreview(g.slug);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function downloadIcs() {
+      const days = parseInt(document.getElementById('ics-days').value, 10) || 14;
+      const g = PATIENT_GUIDES.find(x => x.slug === state.patientSlug) || PATIENT_GUIDES[0];
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const pad = n => String(n).padStart(2, '0');
+      const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//DermaOPD//Lich Tai Kham//VI',
+        'BEGIN:VEVENT',
+        `UID:dermaopd-${Date.now()}@local`,
+        `DTSTAMP:${ymd}T010000Z`,
+        `DTSTART;VALUE=DATE:${ymd}`,
+        `SUMMARY:Tái khám Da liễu – ${g.name}`,
+        `DESCRIPTION:Nhắc lịch tái khám Da liễu ngoại trú. Mang theo đơn thuốc cũ và các tuýp thuốc đang bôi.`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nhac-tai-kham-${g.slug}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Đã tạo lịch hẹn sau ${days} ngày (.ics)`);
+    }
+
+    // ================= INIT =================
+    document.getElementById('nav-doctor').addEventListener('click', () => setZone('doctor'));
+    document.getElementById('nav-patient').addEventListener('click', () => setZone('patient'));
+
+    document.getElementById('sub-ftu').addEventListener('click', () => setDocTab('ftu'));
+    document.getElementById('sub-dlqi').addEventListener('click', () => setDocTab('dlqi'));
+    document.getElementById('sub-ddx').addEventListener('click', () => setDocTab('ddx'));
+
+    // FTU controls
+    ['ftu-age', 'ftu-freq', 'ftu-days'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateFtuSummary);
+    });
+    document.getElementById('ftu-reset').addEventListener('click', () => {
+      state.ftuCounts = {};
+      document.getElementById('ftu-age').value = '1';
+      document.getElementById('ftu-freq').value = '2';
+      document.getElementById('ftu-days').value = '14';
+      renderFtuRegions();
+      updateFtuSummary();
+      showToast('Đã đặt lại bộ tính FTU');
+    });
+    document.getElementById('ftu-copy').addEventListener('click', () => {
+      copyText(document.getElementById('ftu-emr-text').textContent, 'Đã sao chép kết quả FTU dán EMR');
+    });
+
+    // DLQI controls
+    document.getElementById('dlqi-reset').addEventListener('click', () => {
+      state.dlqiAnswers = {};
+      renderDlqi();
+      updateDlqiSummary();
+      showToast('Đã đặt lại bảng hỏi DLQI');
+    });
+    document.getElementById('dlqi-copy').addEventListener('click', () => {
+      copyText(document.getElementById('dlqi-emr-text').textContent, 'Đã sao chép điểm DLQI dán EMR');
+    });
+
+    // DDx filters
+    ['filter-lesion', 'filter-location', 'filter-symptom'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderDdx);
+    });
+    document.getElementById('ddx-clear').addEventListener('click', () => {
+      document.getElementById('filter-lesion').value = '';
+      document.getElementById('filter-location').value = '';
+      document.getElementById('filter-symptom').value = '';
+      renderDdx();
+    });
+
+    // Patient controls
+    document.getElementById('ics-download').addEventListener('click', downloadIcs);
+    document.getElementById('qr-copy-link').addEventListener('click', () => {
+      copyText(`#patient/${state.patientSlug}`, 'Đã sao chép đường dẫn bài hướng dẫn');
+    });
+
+    // Phase 2 modal
+    const modal = document.getElementById('modal-phase2');
+    document.getElementById('nav-phase2').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('modal-close').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('modal-ok').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    // Seed an initial FTU selection so the app looks immediately rich on open
+    state.ftuCounts = { face_neck: 1, arm: 1 };
+    renderFtuRegions();
+    updateFtuSummary();
+    renderDlqi();
+    updateDlqiSummary();
+    renderDdx();
+    renderPatientPills();
+    renderPatientGuide();
+
+    // Support hash route like #patient/zona
+    if (window.location.hash && window.location.hash.startsWith('#patient/')) {
+      const slug = window.location.hash.replace('#patient/', '');
+      if (PATIENT_GUIDES.some(g => g.slug === slug)) {
+        state.patientSlug = slug;
+        setZone('patient');
+        renderPatientPills();
+        renderPatientGuide();
+      }
+    }
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
